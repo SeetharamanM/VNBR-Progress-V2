@@ -1,0 +1,30 @@
+# Python
+.venv/
+venv/
+env/
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+*.egg-info/
+.eggs/
+dist/
+build/
+
+# IDE
+.idea/
+.vscode/
+*.swp
+*.swo
+
+# Env (keep .env.example)
+.env
+.env.local
+
+# Optional: uncomment to avoid committing Excel data; keep a sample if you want
+# work completed.xlsx
+
+# OS
+.DS_Store
+Thumbs.db

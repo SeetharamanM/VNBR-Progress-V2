@@ -1,0 +1,184 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Physical Progress by Estimate</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,400;0,9..40,600;0,9..40,700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg: #0f1419;
+      --surface: #1a2332;
+      --border: #2d3a4d;
+      --text: #e6edf3;
+      --muted: #8b9cb3;
+      --accent: #58a6ff;
+      --ok: #3fb950;
+      --warn: #d29922;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      font-family: 'DM Sans', system-ui, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+    }
+    .container { max-width: 1100px; margin: 0 auto; padding: 2rem; }
+    h1 {
+      font-size: 1.5rem;
+      font-weight: 700;
+      margin-bottom: 0.5rem;
+      letter-spacing: -0.02em;
+    }
+    .subtitle { color: var(--muted); font-size: 0.9rem; margin-bottom: 1.5rem; }
+    .error {
+      background: rgba(248,81,73,0.15);
+      border: 1px solid rgba(248,81,73,0.4);
+      color: #f85149;
+      padding: 1rem 1.25rem;
+      border-radius: 8px;
+      margin-bottom: 1rem;
+    }
+    .estimate-block {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      margin-bottom: 1.25rem;
+      overflow: hidden;
+    }
+    .estimate-header {
+      padding: 1rem 1.25rem;
+      font-weight: 600;
+      font-size: 1rem;
+      border-bottom: 1px solid var(--border);
+      color: var(--accent);
+    }
+    .table-wrap { overflow-x: auto; }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.9rem;
+    }
+    th, td { padding: 0.75rem 1.25rem; text-align: left; border-bottom: 1px solid var(--border); }
+    th {
+      font-weight: 600;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      font-size: 0.75rem;
+    }
+    tr:last-child td { border-bottom: none; }
+    tr:hover td { background: rgba(88,166,255,0.06); }
+    .progress-cell { white-space: nowrap; }
+    .progress-bar-wrap {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.5rem;
+      min-width: 140px;
+    }
+    .progress-bar {
+      width: 80px;
+      height: 8px;
+      background: var(--border);
+      border-radius: 4px;
+      overflow: hidden;
+    }
+    .progress-fill {
+      height: 100%;
+      border-radius: 4px;
+      background: linear-gradient(90deg, var(--warn), var(--ok));
+      transition: width 0.2s ease;
+    }
+    .progress-pct {
+      font-weight: 600;
+      font-variant-numeric: tabular-nums;
+      color: var(--text);
+    }
+    .num { font-variant-numeric: tabular-nums; color: var(--muted); }
+    .loading { color: var(--muted); padding: 2rem; text-align: center; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>Physical Progress</h1>
+    <p class="subtitle">By estimate · Bill qty from latest Bill No ÷ Agt Qty</p>
+    <div id="root">
+      <p class="loading">Loading…</p>
+    </div>
+  </div>
+  <script>
+    const root = document.getElementById('root');
+
+    fetch('/api/progress')
+      .then(r => {
+        if (!r.ok) return r.json().then(d => { throw new Error(d.error || r.statusText); });
+        return r.json();
+      })
+      .then(data => {
+        const groups = data.groups || [];
+        if (groups.length === 0) {
+          root.innerHTML = '<p class="loading">No data found in bills sheet.</p>';
+          return;
+        }
+        let html = '';
+        for (const g of groups) {
+          html += `
+            <div class="estimate-block">
+              <div class="estimate-header">${escapeHtml(g.estimate)}</div>
+              <div class="table-wrap">
+                <table>
+                  <thead>
+                    <tr>
+                      <th>Item</th>
+                      <th>Bill No</th>
+                      <th class="num">Bill qty</th>
+                      <th class="num">Agt Qty</th>
+                      <th>Physical progress</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    ${g.items.map(it => `
+                      <tr>
+                        <td>${escapeHtml(it.item)}</td>
+                        <td class="num">${escapeHtml(String(it.bill_no))}</td>
+                        <td class="num">${formatNum(it.bill_qty)}</td>
+                        <td class="num">${formatNum(it.agt_qty)}</td>
+                        <td class="progress-cell">
+                          <div class="progress-bar-wrap">
+                            <div class="progress-bar">
+                              <div class="progress-fill" style="width: ${Math.min(100, it.physical_progress_pct)}%"></div>
+                            </div>
+                            <span class="progress-pct">${formatNum(it.physical_progress_pct)}%</span>
+                          </div>
+                        </td>
+                      </tr>
+                    `).join('')}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          `;
+        }
+        root.innerHTML = html;
+      })
+      .catch(err => {
+        root.innerHTML = `<div class="error">${escapeHtml(err.message)}</div>`;
+      });
+
+    function escapeHtml(s) {
+      const div = document.createElement('div');
+      div.textContent = s;
+      return div.innerHTML;
+    }
+    function formatNum(n) {
+      if (n == null || isNaN(n)) return '–';
+      if (Number.isInteger(n)) return String(n);
+      return Number(n).toFixed(2);
+    }
+  </script>
+</body>
+</html>

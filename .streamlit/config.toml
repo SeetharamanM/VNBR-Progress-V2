@@ -1,0 +1,12 @@
+# Streamlit config for local and cloud (Streamlit Community Cloud, Render)
+# https://docs.streamlit.io/develop/streamlit-community-cloud/get-started/deploy-an-app/app-configuration
+
+[server]
+# Render and some hosts set PORT; Streamlit uses 8501 by default
+headless = true
+# Allow server to listen on all addresses (needed for Render/Docker)
+enableCORS = false
+enableXsrfProtection = true
+
+[browser]
+gatherUsageStats = false

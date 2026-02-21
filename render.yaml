@@ -1,0 +1,21 @@
+# Render Blueprint: deploy Streamlit app as a Web Service
+# https://render.com/docs/deploy-streamlit
+# Connect this repo in Render Dashboard and use this blueprint, or create a Web Service manually with the settings below.
+
+services:
+  - type: web
+    name: vnbr-progress-streamlit
+    runtime: python
+    region: oregon
+
+    buildCommand: pip install -r requirements.txt
+    startCommand: streamlit run streamlit_app.py --server.port=$PORT --server.address=0.0.0.0 --server.headless=true
+
+    envVars:
+      - key: PYTHON_VERSION
+        value: "3.11.0"
+
+    # Optional: point to your Excel file if stored elsewhere (e.g. URL downloaded at build time)
+    # envVars:
+    #   - key: EXCEL_PATH
+    #     value: /opt/render/project/src/work completed.xlsx
